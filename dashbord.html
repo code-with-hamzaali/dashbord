@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeSync OS Pro | Personal Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script> <!-- Screenshot Library -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#09090b', // Zinc 950
+                        surface: '#18181b',    // Zinc 900
+                        primary: '#6366f1',    // Indigo 500
+                        accent: '#8b5cf6',     // Violet 500
+                        gold: '#fbbf24',       // Amber 400
+                        glass: 'rgba(255, 255, 255, 0.05)'
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.5s ease-out',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #000000;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #e4e4e7;
+        }
+        
+        /* Glassmorphism Utilities */
+        .glass-panel {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .glass-input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        .glass-input:focus {
+            border-color: #6366f1;
+            background: rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        /* Sidebar Link Styling */
+        .nav-item {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 0%;
+            width: 3px;
+            background: #6366f1;
+            transition: height 0.3s ease;
+            border-radius: 0 4px 4px 0;
+        }
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.1) 0%, transparent 100%);
+            color: white;
+        }
+        .nav-item.active::before {
+            height: 70%;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        /* Toast Animation */
+        .toast {
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden font-sans text-sm selection:bg-primary selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Sidebar -->
+    <aside class="w-72 glass-panel border-r-0 flex flex-col hidden md:flex z-20 m-4 rounded-2xl h-[calc(100vh-2rem)]">
+        <div class="h-20 flex items-center px-8 border-b border-white/5">
+            <div class="w-10 h-10 bg-gradient-to-br from-primary to-accent rounded-xl flex items-center justify-center mr-3 shadow-lg shadow-indigo-500/20">
+                <i class="fas fa-atom text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white">LifeSync</h1>
+                <p class="text-[10px] text-gray-400 tracking-widest uppercase">OS Pro v2.1</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 py-6 space-y-2 px-3">
+            <a href="#" onclick="switchView('dashboard')" id="nav-dashboard" class="nav-item active flex items-center px-4 py-3.5 text-gray-400 hover:text-white rounded-xl">
+                <i class="fas fa-grid-2 w-8 text-center"></i> Dashboard
+            </a>
+            <a href="#" onclick="switchView('tasks')" id="nav-tasks" class="nav-item flex items-center px-4 py-3.5 text-gray-400 hover:text-white rounded-xl">
+                <i class="fas fa-check-square w-8 text-center"></i> Tasks
+            </a>
+            <a href="#" onclick="switchView('finance')" id="nav-finance" class="nav-item flex items-center px-4 py-3.5 text-gray-400 hover:text-white rounded-xl">
+                <i class="fas fa-wallet w-8 text-center"></i> Finance
+            </a>
+            <a href="#" onclick="switchView('fragrance')" id="nav-fragrance" class="nav-item flex items-center px-4 py-3.5 text-gray-400 hover:text-white rounded-xl group">
+                <i class="fas fa-spray-can w-8 text-center group-hover:text-gold transition-colors"></i> Scent Vault
+            </a>
+            <a href="#" onclick="switchView('notes')" id="nav-notes" class="nav-item flex items-center px-4 py-3.5 text-gray-400 hover:text-white rounded-xl">
+                <i class="fas fa-sticky-note w-8 text-center"></i> Notes
+            </a>
+            
+            <div class="my-4 border-t border-white/5 mx-4"></div>
+            
+            <a href="#" onclick="switchView('settings')" id="nav-settings" class="nav-item flex items-center px-4 py-3.5 text-gray-400 hover:text-white rounded-xl">
+                <i class="fas fa-cog w-8 text-center"></i> Settings & Data
+            </a>
+        </nav>
+
+        <div class="p-6">
+            <div class="glass-panel rounded-xl p-4 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border-indigo-500/20">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                    <span class="text-xs font-medium text-indigo-200">System Online</span>
+                </div>
+                <p class="text-[10px] text-gray-400">Data Auto-Save Active.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative" id="main-content">
+        
+        <!-- Mobile Header -->
+        <header class="h-16 glass-panel border-b-0 flex items-center justify-between px-6 md:hidden z-30 sticky top-0">
+            <div class="flex items-center">
+                <i class="fas fa-atom text-primary mr-2"></i>
+                <span class="font-bold text-lg text-white">LifeSync</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="takeScreenshot()" class="text-gray-300 hover:text-white"><i class="fas fa-camera"></i></button>
+                <button onclick="toggleMobileMenu()" class="text-gray-300 hover:text-white"><i class="fas fa-bars text-xl"></i></button>
+            </div>
+        </header>
+
+        <!-- Mobile Menu Overlay -->
+        <div id="mobile-menu" class="fixed inset-0 bg-black/95 z-40 hidden pt-24 px-8 backdrop-blur-xl">
+            <button onclick="toggleMobileMenu()" class="absolute top-6 right-6 text-white text-2xl"><i class="fas fa-times"></i></button>
+            <nav class="space-y-6 text-center">
+                <a href="#" onclick="switchView('dashboard'); toggleMobileMenu()" class="block text-2xl font-light text-white">Dashboard</a>
+                <a href="#" onclick="switchView('tasks'); toggleMobileMenu()" class="block text-2xl font-light text-white">Tasks</a>
+                <a href="#" onclick="switchView('finance'); toggleMobileMenu()" class="block text-2xl font-light text-white">Finance</a>
+                <a href="#" onclick="switchView('fragrance'); toggleMobileMenu()" class="block text-2xl font-light text-gold">Scent Vault</a>
+                <a href="#" onclick="switchView('notes'); toggleMobileMenu()" class="block text-2xl font-light text-white">Notes</a>
+                <a href="#" onclick="switchView('settings'); toggleMobileMenu()" class="block text-2xl font-light text-gray-400">Settings</a>
+            </nav>
+        </div>
+
+        <!-- Top Bar (Desktop) -->
+        <header class="hidden md:flex h-20 items-center justify-between px-8 py-4">
+            <div>
+                <h2 id="page-title" class="text-2xl font-bold text-white">Dashboard</h2>
+                <p class="text-xs text-gray-500">Manage your life, finances, and collections.</p>
+            </div>
+            <div class="flex items-center gap-6">
+                <!-- Screenshot Button -->
+                <button onclick="takeScreenshot()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 transition-colors group">
+                    <i class="fas fa-camera text-gray-400 group-hover:text-white"></i>
+                    <span class="text-xs text-gray-400 group-hover:text-white">Screenshot</span>
+                </button>
+
+                <div class="text-right">
+                    <div id="current-time" class="text-xl font-bold font-mono text-white"></div>
+                    <div id="current-date" class="text-xs text-gray-400 uppercase tracking-wider"></div>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-r from-gray-700 to-gray-800 flex items-center justify-center border border-white/10 ring-2 ring-white/5">
+                    <i class="fas fa-user text-gray-400 text-sm"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Container -->
+        <div class="flex-1 overflow-auto p-4 md:px-8 md:pb-8" id="content-area">
+            
+            <!-- DASHBOARD VIEW -->
+            <div id="view-dashboard" class="animate-fade-in-up space-y-6">
+                <!-- Hero Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <!-- Task Card -->
+                    <div class="glass-panel p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
+                        <div class="relative z-10">
+                            <div class="text-gray-400 text-xs uppercase font-bold tracking-wider mb-2">Pending Tasks</div>
+                            <div class="flex items-baseline gap-2">
+                                <h3 class="text-3xl font-bold text-white" id="dash-task-count">0</h3>
+                                <span class="text-xs text-blue-400">To Do</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 h-1 w-full bg-white/10 rounded-full overflow-hidden">
+                            <div id="dash-task-bar" class="h-full bg-blue-500 w-0 transition-all duration-1000"></div>
+                        </div>
+                    </div>
+
+                    <!-- Finance Card -->
+                    <div class="glass-panel p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-green-500/20 transition-all"></div>
+                        <div class="relative z-10">
+                            <div class="text-gray-400 text-xs uppercase font-bold tracking-wider mb-2">Net Balance</div>
+                            <div class="flex items-baseline gap-2">
+                                <h3 class="text-3xl font-bold text-white" id="dash-balance">$0</h3>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex gap-2 text-xs">
+                            <span class="text-green-400 flex items-center gap-1"><i class="fas fa-arrow-up"></i> <span id="dash-inc">0</span></span>
+                            <span class="text-red-400 flex items-center gap-1"><i class="fas fa-arrow-down"></i> <span id="dash-exp">0</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Fragrance Card -->
+                    <div class="glass-panel p-6 rounded-2xl relative overflow-hidden group border-gold/20">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-gold/20 transition-all"></div>
+                        <div class="relative z-10">
+                            <div class="text-gold/80 text-xs uppercase font-bold tracking-wider mb-2">Scent Vault</div>
+                            <div class="flex items-baseline gap-2">
+                                <h3 class="text-3xl font-bold text-white" id="dash-frag-count">0</h3>
+                                <span class="text-xs text-gold">Bottles</span>
+                            </div>
+                        </div>
+                        <p class="mt-4 text-xs text-gray-400" id="dash-frag-value">Value: $0</p>
+                    </div>
+
+                    <!-- Notes Card -->
+                    <div class="glass-panel p-6 rounded-2xl relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full -mr-10 -mt-10 blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
+                        <div class="relative z-10">
+                            <div class="text-gray-400 text-xs uppercase font-bold tracking-wider mb-2">Quick Note</div>
+                            <p class="text-sm text-gray-300 line-clamp-3 italic" id="dash-note-preview">Your thoughts are empty...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity & Quick Add -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
+                        <h3 class="text-lg font-bold text-white mb-4">Recent Activity</h3>
+                        <div class="overflow-hidden rounded-xl border border-white/5">
+                            <table class="w-full text-left">
+                                <tbody id="dash-activity-list" class="text-sm text-gray-300">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-6 flex flex-col justify-center items-center text-center space-y-4">
+                        <div class="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-2">
+                            <i class="fas fa-cloud-upload-alt text-2xl text-primary"></i>
+                        </div>
+                        <h3 class="text-white font-bold">Data Sync</h3>
+                        <p class="text-xs text-gray-400 px-4">Keep your data safe. Create a backup file or restore from one.</p>
+                        <button onclick="switchView('settings')" class="px-6 py-2 bg-primary hover:bg-indigo-600 text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-colors">
+                            Manage Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TASKS VIEW -->
+            <div id="view-tasks" class="hidden h-full flex flex-col animate-fade-in-up">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                    <h3 class="text-2xl font-bold text-white">Task Manager</h3>
+                    <form onsubmit="addTask(event)" class="flex gap-2 w-full md:w-auto">
+                        <input type="text" id="new-task-input" placeholder="What needs to be done?" class="glass-input text-white rounded-lg px-4 py-2.5 w-full md:w-80 outline-none">
+                        <button type="submit" class="bg-primary hover:bg-indigo-600 text-white px-4 py-2 rounded-lg transition-colors shadow-lg shadow-indigo-500/30"><i class="fas fa-plus"></i></button>
+                    </form>
+                </div>
+
+                <div class="glass-panel rounded-2xl flex-1 overflow-hidden flex flex-col">
+                    <div class="flex-1 overflow-y-auto p-4 space-y-2" id="task-list">
+                        <!-- Tasks injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- FINANCE VIEW -->
+            <div id="view-finance" class="hidden animate-fade-in-up">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Add Transaction -->
+                    <div class="glass-panel rounded-2xl p-6 h-fit">
+                        <h3 class="font-bold text-white mb-6 flex items-center gap-2"><i class="fas fa-plus-circle text-primary"></i> New Transaction</h3>
+                        <form onsubmit="addTransaction(event)" class="space-y-5">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wide font-bold">Details</label>
+                                <input type="text" id="tx-desc" placeholder="e.g. Grocery Shopping" required class="glass-input w-full rounded-lg p-3 text-white outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wide font-bold">Amount</label>
+                                    <input type="number" id="tx-amount" placeholder="0.00" required class="glass-input w-full rounded-lg p-3 text-white outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-gray-400 mb-1 uppercase tracking-wide font-bold">Type</label>
+                                    <select id="tx-type" class="glass-input w-full rounded-lg p-3 text-white outline-none">
+                                        <option value="income" class="bg-gray-900">Income (+)</option>
+                                        <option value="expense" class="bg-gray-900">Expense (-)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-primary hover:bg-indigo-600 text-white py-3 rounded-lg font-bold transition-all shadow-lg shadow-indigo-500/20">Record Transaction</button>
+                        </form>
+                    </div>
+
+                    <!-- History -->
+                    <div class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden flex flex-col h-[600px]">
+                        <div class="p-5 border-b border-white/5 flex justify-between items-center bg-white/5">
+                            <span class="font-bold text-white">Transaction History</span>
+                            <span class="text-xs text-gray-400 bg-black/20 px-2 py-1 rounded" id="fin-count-badge">0 Records</span>
+                        </div>
+                        <div class="overflow-y-auto flex-1">
+                            <table class="w-full text-left">
+                                <thead class="bg-black/20 text-xs text-gray-400 sticky top-0 backdrop-blur-md">
+                                    <tr>
+                                        <th class="p-4 font-medium">Description</th>
+                                        <th class="p-4 font-medium">Type</th>
+                                        <th class="p-4 font-medium text-right">Amount</th>
+                                        <th class="p-4 text-center"><i class="fas fa-trash"></i></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="finance-list" class="text-sm text-gray-300 divide-y divide-white/5"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCENT VAULT VIEW -->
+            <div id="view-fragrance" class="hidden animate-fade-in-up">
+                <div class="flex flex-col lg:flex-row gap-6 h-[calc(100vh-140px)]">
+                    
+                    <!-- Add Form -->
+                    <div class="w-full lg:w-80 glass-panel rounded-2xl p-6 h-fit shrink-0 border-t-4 border-t-gold">
+                        <h3 class="font-bold text-gold mb-6 text-lg">Add to Collection</h3>
+                        <form onsubmit="addFragrance(event)" class="space-y-4">
+                            <div>
+                                <label class="text-xs text-gray-400 uppercase font-bold">Perfume Name</label>
+                                <input type="text" id="frag-name" required class="glass-input w-full rounded-lg p-2.5 text-white mt-1 outline-none focus:border-gold">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400 uppercase font-bold">Brand / House</label>
+                                <input type="text" id="frag-brand" required class="glass-input w-full rounded-lg p-2.5 text-white mt-1 outline-none focus:border-gold">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-xs text-gray-400 uppercase font-bold">Cost</label>
+                                    <input type="number" id="frag-cost" required class="glass-input w-full rounded-lg p-2.5 text-white mt-1 outline-none focus:border-gold">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 uppercase font-bold">Occasion</label>
+                                    <select id="frag-occasion" class="glass-input w-full rounded-lg p-2.5 text-white mt-1 outline-none focus:border-gold">
+                                        <option value="Daily" class="bg-gray-900">Daily</option>
+                                        <option value="Party" class="bg-gray-900">Party</option>
+                                        <option value="Date" class="bg-gray-900">Date</option>
+                                        <option value="Winter" class="bg-gray-900">Winter</option>
+                                        <option value="Summer" class="bg-gray-900">Summer</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400 uppercase font-bold flex justify-between">
+                                    <span>Juice Level</span>
+                                    <span id="frag-level-disp" class="text-gold">100%</span>
+                                </label>
+                                <input type="range" id="frag-level" min="0" max="100" value="100" oninput="document.getElementById('frag-level-disp').innerText = this.value + '%'" class="w-full mt-2 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-gold">
+                            </div>
+                            <button type="submit" class="w-full bg-gold hover:bg-yellow-500 text-black font-bold py-3 rounded-lg mt-2 transition-colors shadow-lg shadow-yellow-500/20">Add Bottle</button>
+                        </form>
+                    </div>
+
+                    <!-- Collection Display -->
+                    <div class="flex-1 glass-panel rounded-2xl overflow-hidden flex flex-col">
+                        <div class="p-4 border-b border-white/5 flex justify-between items-center bg-white/5">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-white">My Shelf</span>
+                                <span class="text-xs text-gray-400 bg-black/30 px-2 py-0.5 rounded-full border border-white/10" id="shelf-stats">0 Bottles</span>
+                            </div>
+                            <input type="text" placeholder="Filter collection..." onkeyup="filterFragrances(this.value)" class="glass-input rounded-full px-4 py-1.5 text-xs text-white w-48 outline-none focus:border-gold">
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-6">
+                            <div id="frag-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                                <!-- Items injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NOTES VIEW -->
+            <div id="view-notes" class="hidden h-full flex flex-col animate-fade-in-up">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-2xl font-bold text-white">Notepad</h3>
+                    <span class="text-xs text-green-400 flex items-center gap-1 opacity-0 transition-opacity" id="save-status"><i class="fas fa-check"></i> Saved</span>
+                </div>
+                <textarea id="notepad" class="flex-1 w-full glass-panel rounded-2xl p-8 text-gray-300 focus:text-white outline-none resize-none leading-relaxed font-mono text-lg shadow-inner" placeholder="Start typing your thoughts, ideas, or draft a master plan..."></textarea>
+            </div>
+
+            <!-- SETTINGS / DATA VIEW (NEW) -->
+            <div id="view-settings" class="hidden animate-fade-in-up max-w-3xl mx-auto">
+                <h3 class="text-2xl font-bold text-white mb-6">Data Management</h3>
+                
+                <div class="glass-panel rounded-2xl p-8 mb-6 border-l-4 border-l-primary">
+                    <h4 class="text-lg font-bold text-white mb-2">Backup Your Data</h4>
+                    <p class="text-gray-400 text-sm mb-6">Download a JSON file containing all your tasks, financial records, and fragrance collection. Keep this file safe.</p>
+                    <button onclick="exportData()" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-6 py-3 rounded-lg flex items-center gap-3 transition-all">
+                        <i class="fas fa-download"></i> Download Backup
+                    </button>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-8 border-l-4 border-l-accent">
+                    <h4 class="text-lg font-bold text-white mb-2">Restore Data</h4>
+                    <p class="text-gray-400 text-sm mb-6">Upload a previously saved backup file to restore your dashboard. <span class="text-red-400">Warning: This will overwrite current data.</span></p>
+                    <div class="flex items-center gap-4">
+                        <label class="cursor-pointer bg-accent hover:bg-violet-600 text-white px-6 py-3 rounded-lg flex items-center gap-3 transition-all shadow-lg shadow-violet-500/20">
+                            <i class="fas fa-upload"></i> Select File
+                            <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button onclick="clearAllData()" class="text-red-500 text-xs hover:underline hover:text-red-400">Factory Reset (Clear All Data)</button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- STATE & CONFIG ---
+        const defaultState = {
+            tasks: [{ id: 1, text: 'Welcome to LifeSync Pro!', completed: false }],
+            transactions: [],
+            fragrances: [],
+            notes: ""
+        };
+
+        // Safety: Only use defaults if NO data exists. Never overwrite existing data.
+        let appData = JSON.parse(localStorage.getItem('lifesync_pro_v1')) || defaultState;
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            updateClock();
+            setInterval(updateClock, 1000);
+            renderAll();
+            
+            // Autosave Notes
+            document.getElementById('notepad').addEventListener('input', (e) => {
+                appData.notes = e.target.value;
+                saveData();
+                const status = document.getElementById('save-status');
+                status.classList.remove('opacity-0');
+                setTimeout(() => status.classList.add('opacity-0'), 1500);
+            });
+        };
+
+        function saveData() {
+            localStorage.setItem('lifesync_pro_v1', JSON.stringify(appData));
+            updateDashboardStats();
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            const colorClass = type === 'success' ? 'border-l-green-500 text-green-400' : 'border-l-red-500 text-red-400';
+            const icon = type === 'success' ? 'check-circle' : 'exclamation-circle';
+            
+            div.className = `toast glass-panel pl-4 pr-6 py-3 rounded-lg border-l-4 flex items-center gap-3 shadow-2xl min-w-[250px] ${colorClass}`;
+            div.innerHTML = `<i class="fas fa-${icon}"></i> <span class="text-sm font-medium text-white">${msg}</span>`;
+            
+            container.appendChild(div);
+            
+            requestAnimationFrame(() => div.classList.add('show'));
+
+            setTimeout(() => {
+                div.classList.remove('show');
+                setTimeout(() => div.remove(), 400);
+            }, 3000);
+        }
+
+        // --- SCREENSHOT FEATURE ---
+        function takeScreenshot() {
+            const btn = document.querySelector('button[onclick="takeScreenshot()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i>'; // Loading state
+            
+            // Capture main content area
+            const element = document.body; 
+            
+            html2canvas(element, {
+                backgroundColor: '#000000', // Ensure background is black
+                scale: 2 // High resolution
+            }).then(canvas => {
+                // Create download link
+                const link = document.createElement('a');
+                link.download = `LifeSync_Snapshot_${new Date().toISOString().slice(0,10)}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+                
+                btn.innerHTML = originalText;
+                showToast("Screenshot saved!");
+            }).catch(err => {
+                console.error(err);
+                btn.innerHTML = originalText;
+                showToast("Screenshot failed", "error");
+            });
+        }
+
+        // --- DATA MANAGEMENT ---
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            const date = new Date().toISOString().slice(0,10);
+            downloadAnchorNode.setAttribute("download", `lifesync_backup_${date}.json`);
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+            showToast("Backup downloaded successfully");
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    // Basic Validation
+                    if(importedData.tasks && importedData.transactions) {
+                        appData = importedData;
+                        saveData();
+                        renderAll();
+                        showToast("Data restored successfully!");
+                    } else {
+                        showToast("Invalid file format", "error");
+                    }
+                } catch(err) {
+                    showToast("Error parsing file", "error");
+                }
+            };
+            reader.readAsText(file);
+            input.value = ''; // reset input
+        }
+
+        function clearAllData() {
+            if(confirm("Are you sure? This will wipe everything.")) {
+                appData = defaultState;
+                saveData();
+                renderAll();
+                showToast("System reset complete", "error");
+            }
+        }
+
+        // --- NAVIGATION ---
+        function switchView(viewName) {
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const navLink = document.getElementById(`nav-${viewName}`);
+            if(navLink) navLink.classList.add('active');
+
+            let title = viewName.charAt(0).toUpperCase() + viewName.slice(1);
+            if(viewName === 'fragrance') title = 'Scent Vault';
+            document.getElementById('page-title').innerText = title;
+
+            if(viewName === 'dashboard') updateDashboardStats();
+            if(viewName === 'fragrance') renderFragrances();
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('current-time').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            document.getElementById('current-date').innerText = now.toLocaleDateString([], {weekday: 'long', month: 'short', day: 'numeric'});
+        }
+
+        // --- TASK LOGIC ---
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+            
+            if(appData.tasks.length === 0) {
+                list.innerHTML = '<div class="text-center text-gray-500 py-10 italic">No active tasks. Enjoy your day!</div>';
+                return;
+            }
+
+            appData.tasks.forEach(task => {
+                const div = document.createElement('div');
+                div.className = `group flex items-center justify-between p-3 rounded-xl transition-all ${task.completed ? 'bg-white/5 opacity-50' : 'bg-white/5 hover:bg-white/10 border border-white/5'}`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-4 overflow-hidden">
+                        <button onclick="toggleTask(${task.id})" class="w-6 h-6 rounded-lg border flex items-center justify-center transition-all ${task.completed ? 'bg-primary border-primary' : 'border-gray-600 hover:border-primary'}">
+                            ${task.completed ? '<i class="fas fa-check text-xs text-white"></i>' : ''}
+                        </button>
+                        <span class="${task.completed ? 'line-through text-gray-500' : 'text-gray-200 font-medium'} truncate">${task.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${task.id})" class="text-gray-500 hover:text-red-400 px-2 opacity-0 group-hover:opacity-100 transition-opacity"><i class="fas fa-trash-alt"></i></button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function addTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-task-input');
+            if(!input.value.trim()) return;
+            appData.tasks.unshift({ id: Date.now(), text: input.value, completed: false });
+            input.value = '';
+            saveData();
+            renderTasks();
+            showToast("Task added");
+        }
+
+        function toggleTask(id) {
+            const task = appData.tasks.find(t => t.id === id);
+            if(task) { task.completed = !task.completed; saveData(); renderTasks(); }
+        }
+        function deleteTask(id) {
+            appData.tasks = appData.tasks.filter(t => t.id !== id);
+            saveData();
+            renderTasks();
+            showToast("Task deleted", "error");
+        }
+
+        // --- FINANCE LOGIC ---
+        function renderFinance() {
+            const list = document.getElementById('finance-list');
+            list.innerHTML = '';
+            const sortedTx = [...appData.transactions].reverse();
+            
+            sortedTx.forEach(tx => {
+                const isInc = tx.type === 'income';
+                const row = `
+                    <tr class="border-b border-white/5 hover:bg-white/5 transition-colors group">
+                        <td class="p-4 text-gray-300 font-medium">${tx.desc}</td>
+                        <td class="p-4"><span class="px-2 py-1 rounded text-[10px] uppercase font-bold tracking-wider ${isInc ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'}">${tx.type}</span></td>
+                        <td class="p-4 text-right font-mono ${isInc ? 'text-green-400' : 'text-red-400'}">${isInc ? '+' : '-'}$${parseFloat(tx.amount).toLocaleString()}</td>
+                        <td class="p-4 text-center"><button onclick="deleteTransaction(${tx.id})" class="text-gray-600 hover:text-red-400 transition-colors"><i class="fas fa-times"></i></button></td>
+                    </tr>`;
+                list.innerHTML += row;
+            });
+            
+            if(sortedTx.length === 0) list.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-gray-500">No transactions recorded yet.</td></tr>';
+            document.getElementById('fin-count-badge').innerText = `${sortedTx.length} Records`;
+        }
+
+        function addTransaction(e) {
+            e.preventDefault();
+            const desc = document.getElementById('tx-desc').value;
+            const amount = document.getElementById('tx-amount').value;
+            const type = document.getElementById('tx-type').value;
+            appData.transactions.push({ id: Date.now(), desc, amount, type, date: new Date().toISOString() });
+            document.getElementById('tx-desc').value = '';
+            document.getElementById('tx-amount').value = '';
+            saveData();
+            renderFinance();
+            showToast("Transaction saved");
+        }
+        function deleteTransaction(id) { 
+            if(confirm('Delete transaction?')) { 
+                appData.transactions = appData.transactions.filter(t => t.id !== id); 
+                saveData(); 
+                renderFinance(); 
+                showToast("Entry removed");
+            }
+        }
+
+        // --- FRAGRANCE LOGIC ---
+        function renderFragrances(filter = '') {
+            const grid = document.getElementById('frag-grid');
+            grid.innerHTML = '';
+            let totalVal = 0;
+            
+            const filtered = appData.fragrances.filter(f => f.name.toLowerCase().includes(filter.toLowerCase()));
+            
+            filtered.forEach(f => {
+                totalVal += parseFloat(f.cost);
+                let badgeClass = 'bg-gray-700 text-gray-300';
+                if(f.occasion === 'Summer') badgeClass = 'bg-blue-500/20 text-blue-400';
+                if(f.occasion === 'Winter') badgeClass = 'bg-indigo-500/20 text-indigo-400';
+                if(f.occasion === 'Date') badgeClass = 'bg-red-500/20 text-red-400';
+                if(f.occasion === 'Party') badgeClass = 'bg-purple-500/20 text-purple-400';
+
+                const card = document.createElement('div');
+                card.className = 'glass-panel p-4 rounded-xl relative group hover:border-gold/50 transition-all duration-300';
+                card.innerHTML = `
+                    <div class="flex gap-4">
+                        <div class="w-14 h-28 bg-gray-900 rounded-t-full border border-white/10 relative overflow-hidden shrink-0 shadow-inner">
+                            <div class="absolute bottom-0 w-full bg-gold/60 transition-all duration-1000 ease-out backdrop-blur-sm" style="height: ${f.level}%"></div>
+                            <div class="absolute inset-0 bg-gradient-to-r from-transparent to-black/40"></div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-start">
+                                <h4 class="font-bold text-white truncate text-lg">${f.name}</h4>
+                                <button onclick="deleteFragrance(${f.id})" class="text-gray-600 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"><i class="fas fa-trash"></i></button>
+                            </div>
+                            <p class="text-xs text-gray-400 mb-2">${f.brand}</p>
+                            <div class="flex flex-wrap gap-2 mb-2">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badgeClass}">${f.occasion}</span>
+                            </div>
+                            <div class="flex justify-between items-end mt-3 border-t border-white/5 pt-2">
+                                <span class="text-xs text-gray-500">${f.level}% Full</span>
+                                <span class="font-mono text-gold font-bold">$${f.cost}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            
+            if(filtered.length === 0) grid.innerHTML = '<div class="col-span-3 text-center text-gray-500 py-12 italic">Your shelf is empty. Add your first bottle!</div>';
+            document.getElementById('shelf-stats').innerText = `${filtered.length} Bottles • $${totalVal.toLocaleString()}`;
+        }
+
+        function addFragrance(e) {
+            e.preventDefault();
+            const name = document.getElementById('frag-name').value;
+            const brand = document.getElementById('frag-brand').value;
+            const cost = document.getElementById('frag-cost').value;
+            const occasion = document.getElementById('frag-occasion').value;
+            const level = document.getElementById('frag-level').value;
+
+            appData.fragrances.push({ id: Date.now(), name, brand, cost, occasion, level });
+            e.target.reset();
+            saveData();
+            renderFragrances();
+            showToast("Added to Vault", "success");
+        }
+
+        function deleteFragrance(id) {
+            if(confirm('Remove from collection?')) {
+                appData.fragrances = appData.fragrances.filter(f => f.id !== id);
+                saveData();
+                renderFragrances();
+                showToast("Bottle removed");
+            }
+        }
+
+        // --- MASTER RENDER ---
+        function renderAll() {
+            renderTasks();
+            renderFinance();
+            renderFragrances();
+            document.getElementById('notepad').value = appData.notes;
+            updateDashboardStats();
+        }
+
+        function updateDashboardStats() {
+            // Count
+            const pending = appData.tasks.filter(t => !t.completed).length;
+            document.getElementById('dash-task-count').innerText = pending;
+            document.getElementById('dash-task-bar').style.width = pending > 0 ? '60%' : '0%';
+
+            // Finance
+            const income = appData.transactions.filter(t => t.type === 'income').reduce((a, c) => a + parseFloat(c.amount), 0);
+            const expense = appData.transactions.filter(t => t.type === 'expense').reduce((a, c) => a + parseFloat(c.amount), 0);
+            document.getElementById('dash-balance').innerText = `$${(income - expense).toLocaleString()}`;
+            document.getElementById('dash-inc').innerText = `$${income}`;
+            document.getElementById('dash-exp').innerText = `$${expense}`;
+
+            // Activity Log
+            const activityList = document.getElementById('dash-activity-list');
+            activityList.innerHTML = '';
+            const recent = [...appData.transactions].reverse().slice(0, 3);
+            recent.forEach(tx => {
+                const isInc = tx.type === 'income';
+                activityList.innerHTML += `
+                    <tr class="border-b border-white/5">
+                        <td class="py-3 text-gray-400">${tx.desc}</td>
+                        <td class="py-3 text-right ${isInc ? 'text-green-400' : 'text-red-400'}">${isInc ? '+' : '-'}$${tx.amount}</td>
+                    </tr>`;
+            });
+            if(recent.length === 0) activityList.innerHTML = '<tr><td class="py-4 text-center text-gray-500 text-xs">No recent activity</td></tr>';
+
+            // Fragrance
+            document.getElementById('dash-frag-count').innerText = appData.fragrances.length;
+            const fVal = appData.fragrances.reduce((a, c) => a + parseFloat(c.cost), 0);
+            document.getElementById('dash-frag-value').innerText = `Collection Value: $${fVal.toLocaleString()}`;
+            
+            // Note Preview
+            const notePreview = appData.notes.substring(0, 50);
+            document.getElementById('dash-note-preview').innerText = notePreview ? notePreview + "..." : "Empty notes...";
+        }
+    </script>
+</body>
+</html>
